@@ -1,0 +1,12 @@
+{
+  "name": "English Test",
+  "short_name": "EnTest",
+  "description": "英文單字測驗 Lv1-4",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#667eea",
+  "theme_color": "#667eea",
+  "icons": [
+    {"src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

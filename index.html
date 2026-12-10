@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <meta name="apple-mobile-web-app-title" content="EnTest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>English Test 手機版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 30px 20px;
+        }
+
+        /* 整體外層，改為 Flex 支援右側排行榜 */
+        .main-wrapper {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1050px;
+            align-items: flex-start;
+        }
+
+        .app-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            flex: 1;
+            min-width: 0;
+            transition: all 0.3s ease;
+        }
+
+        /* 右側排行榜專用區塊 */
+        .leaderboard-container {
+            width: 380px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 25px;
+            flex-shrink: 0;
+        }
+
+        .leaderboard-container h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .leaderboard-table th,
+        .leaderboard-table td {
+            padding: 8px 6px;
+            text-align: center;
+            border-bottom: 1px solid #e0e7ff;
+        }
+
+        .leaderboard-table th {
+            background: #667eea;
+            color: white;
+            font-weight: 500;
+        }
+
+        .leaderboard-table tr:hover {
+            background: #f0f2ff;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .file-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .file-input input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input input[type="file"]:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            transform: scale(1.1);
+        }
+
+        .tts-option {
+            background: #e8f2ff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #667eea;
+        }
+
+        /* 模式切換區域（預習 / 測驗） */
+        .section-view {
+            display: none;
+        }
+
+        .section-view.active {
+            display: block;
+        }
+
+        /* 單字卡樣式 */
+        .flashcard-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9ff;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            padding: 30px;
+            margin: 15px 0;
+            min-height: 200px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
+            cursor: pointer;
+        }
+
+        .flashcard-en {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 12px;
+        }
+
+        .flashcard-zh {
+            font-size: 22px;
+            color: #555;
+        }
+
+        .flashcard-progress {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .flashcard-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .btn-primary {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(118, 75, 162, 0.4);
+        }
+
+        .btn-nav {
+            padding: 8px 16px;
+            background: #e0e7ff;
+            color: #667eea;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-nav:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-item .label {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .score-item .value {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .question-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 26px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #e0e7ff;
+        }
+
+        .result-display {
+            width: 100%;
+            height: 80px;
+            margin: 10px auto;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9ff;
+            border: 2px solid #e0e7ff;
+        }
+
+        .result-display img {
+            max-width: 100%;
+            max-height: 75px;
+            border-radius: 10px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .option-btn {
+            padding: 14px 18px;
+            font-size: 16px;
+            border: 2px solid #667eea;
+            border-radius: 15px;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+        }
+
+        .option-btn.correct-answer {
+            border-color: #ff4757;
+            border-width: 3px;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .replay-btn {
+            padding: 8px 16px;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .replay-btn:hover {
+            background: #45b7aa;
+            transform: translateY(-2px);
+        }
+
+        .error-log {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            border: 2px solid #e0e7ff;
+            display: none;
+        }
+
+        .error-log.show {
+            display: block;
+        }
+
+        .error-log h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .error-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .error-table th,
+        .error-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #e0e7ff;
+            font-size: 13px;
+        }
+
+        .error-table th {
+            background: #667eea;
+            color: white;
+            font-weight: 500;
+        }
+
+        .error-table tr:hover {
+            background: #f0f2ff;
+            cursor: pointer;
+        }
+
+        .keyboard-hint {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+            opacity: 0.8;
+        }
+
+        .error-message {
+            color: #ff4757;
+            text-align: center;
+            padding: 10px;
+            background: #ffe0e0;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .tts-status {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        /* 響應式適應 */
+        @media (max-width: 900px) {
+            .main-wrapper {
+                flex-direction: column;
+                align-items: center;
+            }
+            .leaderboard-container {
+                width: 100%;
+            }
+        }
+
+        /* --- 手機版追加（不內嵌題庫，CSV 仍由使用者自行選取） --- */
+        button, input { touch-action: manipulation; }
+        * { -webkit-tap-highlight-color: transparent; }
+        body { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+        .app-container { padding: 20px 16px; }
+        .header h1 { font-size: 1.8em; }
+        .question-text { font-size: 30px; line-height: 1.25; min-height: 56px; padding: 12px; }
+        .flashcard-en { font-size: 30px; }
+        .flashcard-zh { font-size: 20px; }
+        .option-btn { min-height: 52px; }
+        .btn-primary { min-height: 48px; }
+        .btn-nav, .replay-btn { min-height: 44px; }
+        @media (max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .option-btn { min-height: 64px; font-size: 18px; line-height: 1.25; padding: 12px 10px; }
+            .controls { flex-direction: column; align-items: stretch; }
+            .file-input { min-width: 0; }
+            .score-display { padding: 10px 6px; }
+            .flashcard-container { padding: 22px 14px; min-height: 170px; }
+            .leaderboard-container { padding: 18px 14px; }
+        }
+        @media (hover: none), (pointer: coarse) {
+            .keyboard-hint { display: none; }
+        }
+        /* 出題區：上方題目、下方 2x2 選項，收緊間距 */
+        .question-area { margin-bottom: 12px; }
+        .score-display { margin-bottom: 12px; }
+        .question-text.zh-question { font-size: 34px; line-height: 1.2; }
+        .options-grid { gap: 10px; margin-bottom: 12px; }
+        .option-btn { line-height: 1.25; }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- 主程式區域 -->
+        <div class="app-container" id="appContainer">
+            <div class="header">
+                <h1>🎯 English Test</h1>
+            </div>
+
+            <div class="controls">
+                <div class="file-input">
+                    <input type="file" id="csvFile" accept=".csv" />
+                </div>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="enQuestion" checked />
+                        <label for="enQuestion">英文出題</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="autoRun" checked />
+                        <label for="autoRun">自動播放</label>
+                    </div>
+                    <div class="checkbox-item tts-option">
+                        <input type="checkbox" id="useGoogleTTS" />
+                        <label for="useGoogleTTS">🔊 Google語音（需連網）</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="showErrorLog" />
+                        <label for="showErrorLog">顯示錯誤記錄</label>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- 初始提醒區域 -->
+            <div id="initArea" class="question-area">
+                <div class="question-text">請選擇 CSV 檔案開始測驗</div>
+            </div>
+
+            <!-- 1. 單字卡預習區域 -->
+            <div id="previewSection" class="section-view">
+                <div class="flashcard-progress" id="flashcardProgress">單字卡預習：1 / 15</div>
+                <div class="flashcard-container" onclick="replayAudio()">
+                    <div class="flashcard-en" id="cardEn">English</div>
+                    <div class="flashcard-zh" id="cardZh">中文</div>
+                </div>
+                
+                <div class="flashcard-actions">
+                    <button class="btn-nav" onclick="prevCard()">▲ 上一個 (↑)</button>
+                    <button class="btn-nav" onclick="nextCard()">▼ 下一個 (↓)</button>
+                    <button class="replay-btn" onclick="replayAudio()">🔊 重播發音 (空白鍵)</button>
+                </div>
+
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn-primary" onclick="startQuiz()">🚀 開始挑戰</button>
+                </div>
+
+                <div class="keyboard-hint">
+                    單字卡快捷鍵：【↑ 向上鍵】上一個 | 【↓ 向下鍵】下一個 | 【空白鍵】重播語音
+                </div>
+            </div>
+
+            <!-- 2. 四選一測驗區域 -->
+            <div id="quizSection" class="section-view">
+                <div class="score-display">
+                    <div class="score-item">
+                        <div class="label">總題數</div>
+                        <div class="value" id="totalScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="label">正確數</div>
+                        <div class="value" id="correctScore">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="label">正確率</div>
+                        <div class="value" id="accuracyRate">0%</div>
+                    </div>
+                </div>
+
+                <div class="question-area">
+                    <div class="question-text" id="questionText">---</div>
+                    <div style="display: flex; justify-content: center; gap: 10px; align-items: center;">
+                        <button class="replay-btn" id="replayBtn" onclick="replayAudio()">🔊 重播 (空白鍵)</button>
+                        <button class="btn-nav" onclick="initBatch()" style="font-size: 12px; padding: 6px 12px;">重新抽取15題</button>
+                    </div>
+                    <div class="tts-status" id="ttsStatus"></div>
+                </div>
+
+                <div class="options-grid">
+                    <button class="option-btn" id="option1" onclick="checkAnswer(this)">選項1</button>
+                    <button class="option-btn" id="option2" onclick="checkAnswer(this)">選項2</button>
+                    <button class="option-btn" id="option3" onclick="checkAnswer(this)">選項3</button>
+                    <button class="option-btn" id="option4" onclick="checkAnswer(this)">選項4</button>
+                </div>
+
+                <div class="keyboard-hint">
+                    測驗快捷鍵：4-選項1 | 5-選項2 | 1-選項3 | 2-選項4 | 【空白鍵】重播語音
+                </div>
+
+                <div class="result-display" id="resultDisplay"></div>
+            </div>
+
+            <!-- 錯誤記錄區 -->
+            <div class="error-log" id="errorLog">
+                <h3>📊 錯誤記錄</h3>
+                <table class="error-table">
+                    <thead>
+                        <tr>
+                            <th>項次</th>
+                            <th>中文</th>
+                            <th>英文</th>
+                            <th>錯誤次數</th>
+                        </tr>
+                    </thead>
+                    <tbody id="errorTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 右側排行榜區域 -->
+        <div class="leaderboard-container">
+            <h2>🏆 挑戰排行榜</h2>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>答題數</th>
+                        <th>錯題數</th>
+                        <th>正確率</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <!-- 動態渲染排行榜內容 -->
+                </tbody>
+            </table>
+            <div style="text-align: right; margin-top: 15px;">
+                <button onclick="clearLeaderboard()" style="background: none; border: none; color: #888; font-size: 11px; cursor: pointer; text-decoration: underline;">清空排行榜歷史紀錄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局變數
+        let rawCsvData = [];        // 原始解析後的完整 CSV 資料
+        let currentBatch = [];     // 隨機抽出的 15 題
+        let quizRemaining = [];     // 測驗剩餘題目
+        let cardIndex = 0;          // 當前單字卡索引
+        
+        let currentQuestion = null;
+        let totalCount = 0;
+        let correctCount = 0;
+        let batchErrorCount = 0;   // 本輪測驗錯題數記錄
+        let errorLog = new Map();
+        let synth = window.speechSynthesis;
+        let pressedKeys = new Set();
+        let currentAudio = null;
+        let isQuizActive = false;    // 目前是否在測驗狀態
+        let isAnswering = false;     // 防鎖定標記：防止連續快速點擊跳題
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('csvFile').addEventListener('change', loadCSV);
+            document.getElementById('showErrorLog').addEventListener('change', toggleErrorLog);
+            document.getElementById('useGoogleTTS').addEventListener('change', updateTTSStatus);
+            document.getElementById('enQuestion').addEventListener('change', onModeChange);
+            
+            // 鍵盤事件
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+            
+            updateTTSStatus();
+            renderLeaderboard();
+        });
+
+        function updateTTSStatus() {
+            const status = document.getElementById('ttsStatus');
+            const useGoogle = document.getElementById('useGoogleTTS').checked;
+            status.textContent = useGoogle ? '使用 Google TTS 語音' : '使用瀏覽器內建語音';
+        }
+
+        function onModeChange() {
+            if (isQuizActive && currentQuestion) {
+                displayQuestion();
+            }
+        }
+
+        // 載入CSV檔案（手機版：題庫不內嵌，仍由使用者選取外部 CSV）
+        function parseCSVLine(line) {
+            const out = [];
+            let cur = '', inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (inQuotes) {
+                    if (ch === '"') {
+                        if (line[i + 1] === '"') { cur += '"'; i++; }
+                        else { inQuotes = false; }
+                    } else { cur += ch; }
+                } else if (ch === '"') { inQuotes = true; }
+                else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+                else { cur += ch; }
+            }
+            out.push(cur.trim());
+            return out;
+        }
+        function loadCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let text = e.target.result;
+                    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+                    const lines = text.split(String.fromCharCode(10));
+                    const data = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+                        const columns = parseCSVLine(line);
+                        if (columns.length >= 3 && columns[1] && columns[2]) {
+                            data.push(columns);
+                        }
+                    }
+                    if (data.length === 0) {
+                        showError('CSV檔案沒有有效的資料');
+                        return;
+                    }
+                    rawCsvData = data;
+                    totalCount = 0;
+                    correctCount = 0;
+                    errorLog.clear();
+                    updateScore();
+                    updateErrorLog();
+                    initBatch();
+                } catch (error) {
+                    showError('讀取CSV檔案時發生錯誤：' + error.message);
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+// 初始化一輪：隨機抽出 15 題並開啟「單字卡預習」
+        function initBatch() {
+            if (rawCsvData.length === 0) return;
+
+            document.getElementById('initArea').style.display = 'none';
+            document.getElementById('previewSection').classList.add('active');
+            document.getElementById('quizSection').classList.remove('active');
+            isQuizActive = false;
+            isAnswering = false;
+
+            const shuffled = [...rawCsvData];
+            shuffleArray(shuffled);
+            const batchSize = Math.min(15, shuffled.length);
+            currentBatch = shuffled.slice(0, batchSize);
+
+            cardIndex = 0;
+            showCard(cardIndex);
+        }
+
+        // 顯示單字卡
+        function showCard(index) {
+            if (currentBatch.length === 0) return;
+            
+            const item = currentBatch[index];
+            const zhText = item[1];
+            const enText = item[2];
+
+            document.getElementById('flashcardProgress').textContent = `單字卡預習：${index + 1} / ${currentBatch.length}`;
+            document.getElementById('cardEn').textContent = enText;
+            document.getElementById('cardZh').textContent = zhText;
+
+            speak(enText);
+        }
+
+        function nextCard() {
+            if (currentBatch.length === 0) return;
+            cardIndex = (cardIndex + 1) % currentBatch.length;
+            showCard(cardIndex);
+        }
+
+        function prevCard() {
+            if (currentBatch.length === 0) return;
+            cardIndex = (cardIndex - 1 + currentBatch.length) % currentBatch.length;
+            showCard(cardIndex);
+        }
+
+        // 點擊「開始挑戰」
+        function startQuiz() {
+            document.getElementById('previewSection').classList.remove('active');
+            document.getElementById('quizSection').classList.add('active');
+            isQuizActive = true;
+            isAnswering = false;
+            batchErrorCount = 0; // 重置本輪錯題數
+
+            quizRemaining = [...currentBatch];
+            nextQuestion();
+        }
+
+        // 下一題
+        function nextQuestion() {
+            clearResult();
+            clearOptionStyles();
+            stopCurrentAudio();
+            isAnswering = false; // 允許進行下一題的作答
+
+            if (quizRemaining.length === 0) {
+                // 本輪 15 題測驗結束，自動紀錄至排行榜
+                document.getElementById('questionText').textContent = '🎉 本輪15題已測驗完畢！';
+                setOptionsText(['----', '----', '----', '----']);
+                saveToLeaderboard(currentBatch.length, batchErrorCount);
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * quizRemaining.length);
+            currentQuestion = quizRemaining[randomIndex];
+            quizRemaining.splice(randomIndex, 1);
+
+            displayQuestion();
+        }
+
+        // 渲染測驗題目與選項
+        function displayQuestion() {
+            if (!currentQuestion) return;
+
+            const isEnQuestion = document.getElementById('enQuestion').checked;
+            const zhText = currentQuestion[1];
+            const enText = currentQuestion[2];
+
+            document.getElementById('questionText').textContent = isEnQuestion ? enText : zhText;
+            document.getElementById('questionText').classList.toggle('zh-question', !isEnQuestion);
+            const correctAnswer = isEnQuestion ? zhText : enText;
+
+            const options = new Set([correctAnswer]);
+            while (options.size < Math.min(4, rawCsvData.length)) {
+                const randomIndex = Math.floor(Math.random() * rawCsvData.length);
+                const randomItem = rawCsvData[randomIndex];
+                options.add(isEnQuestion ? randomItem[1] : randomItem[2]);
+            }
+
+            const optionArray = Array.from(options);
+            shuffleArray(optionArray);
+
+            setOptionsText(optionArray);
+            setCorrectAnswer(correctAnswer);
+
+            if (document.getElementById('autoRun').checked || !isEnQuestion) {
+                speak(enText);
+            }
+        }
+
+        // 檢查答案 (加入防連跳與失焦機制)
+        function checkAnswer(button) {
+            if (!isQuizActive || !currentQuestion || isAnswering) return;
+            
+            isAnswering = true; // 上鎖防止二次連擊跳題
+            if (button && button.blur) button.blur(); // 移除聚焦，防止空白鍵二次觸發點擊
+
+            const isCorrect = button.dataset.isCorrect === 'true';
+            totalCount++;
+
+            if (isCorrect) {
+                correctCount++;
+                showResult(getCorrectImage());
+            } else {
+                batchErrorCount++;
+                showResult('wrong.gif');
+                markCorrectAnswer();
+                addToErrorLog();
+            }
+
+            updateScore();
+            setTimeout(nextQuestion, 1500);
+        }
+
+        // 更新分數
+        function updateScore() {
+            document.getElementById('totalScore').textContent = totalCount;
+            document.getElementById('correctScore').textContent = correctCount;
+            const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+            document.getElementById('accuracyRate').textContent = accuracy + '%';
+        }
+
+        // 排行榜機制：儲存至 localStorage
+        function saveToLeaderboard(total, errorCount) {
+            const today = new Date();
+            const dateStr = `${today.getMonth()+1}/${today.getDate()} ${String(today.getHours()).padStart(2,'0')}:${String(today.getMinutes()).padStart(2,'0')}`;
+            const rate = Math.round(((total - errorCount) / total) * 100) + '%';
+
+            const newRecord = {
+                date: dateStr,
+                total: total,
+                error: errorCount,
+                rate: rate
+            };
+
+            let leaderboard = getStoredLeaderboard();
+            leaderboard.unshift(newRecord); // 最新紀錄排在最前面
+            if (leaderboard.length > 10) leaderboard = leaderboard.slice(0, 10); // 只保留前10筆記錄
+
+            setStoredLeaderboard(leaderboard);
+            renderLeaderboard();
+        }
+
+        // 排行榜機制：渲染列表
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboardBody');
+            const leaderboard = getStoredLeaderboard();
+            
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="color:#aaa;">尚無挑戰紀錄</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = leaderboard.map(item => `
+                <tr>
+                    <td>${item.date}</td>
+                    <td>${item.total}</td>
+                    <td style="color:${item.error > 0 ? '#ff4757' : '#2ed573'}; font-weight:bold;">${item.error}</td>
+                    <td>${item.rate}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearLeaderboard() {
+            if (confirm('確定要清空歷史排行榜紀錄嗎？')) {
+                try { localStorage.removeItem('enTest_leaderboard'); } catch (e) {}
+                renderLeaderboard();
+            }
+        }
+
+        // 語音播放
+        function speak(text) {
+            stopCurrentAudio();
+            const useGoogleTTS = document.getElementById('useGoogleTTS').checked;
+
+            if (useGoogleTTS) {
+                speakWithGoogleTTS(text);
+            } else {
+                speakWithBrowserTTS(text);
+            }
+        }
+
+        function speakWithBrowserTTS(text) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.8;
+            synth.speak(utterance);
+        }
+
+        function speakWithGoogleTTS(text) {
+            try {
+                const encodedText = encodeURIComponent(text);
+                const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodedText}`;
+                
+                currentAudio = new Audio(audioUrl);
+                currentAudio.onerror = function() {
+                    speakWithBrowserTTS(text);
+                };
+                currentAudio.play().catch(error => {
+                    speakWithBrowserTTS(text);
+                });
+            } catch (error) {
+                speakWithBrowserTTS(text);
+            }
+        }
+
+        function stopCurrentAudio() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+                currentAudio = null;
+            }
+            if (synth.speaking) {
+                synth.cancel();
+            }
+        }
+
+        function replayAudio() {
+            if (!isQuizActive) {
+                if (currentBatch[cardIndex]) {
+                    speak(currentBatch[cardIndex][2]);
+                }
+            } else if (currentQuestion) {
+                speak(currentQuestion[2]);
+            }
+        }
+
+        // 鍵盤處理
+        function handleKeyDown(event) {
+            const key = event.key;
+
+            if (pressedKeys.has(key)) return;
+            pressedKeys.add(key);
+
+            // 1. 全局空白鍵監聽 (重播語音)
+            if (key === ' ' || key === 'Spacebar') {
+                event.preventDefault(); // 防止對目前按下的按鈕再次觸發 Click
+                replayAudio();
+                return;
+            }
+
+            // 2. 單字卡預習階段鍵盤監聽 (↑ / ↓)
+            if (!isQuizActive && document.getElementById('previewSection').classList.contains('active')) {
+                if (key === 'ArrowUp') {
+                    event.preventDefault();
+                    prevCard();
+                } else if (key === 'ArrowDown') {
+                    event.preventDefault();
+                    nextCard();
+                }
+                return;
+            }
+
+            // 3. 測驗階段鍵盤監聽 (4, 5, 1, 2)
+            if (isQuizActive && !isAnswering) {
+                switch(key) {
+                    case '4':
+                        document.getElementById('option1').click();
+                        break;
+                    case '5':
+                        document.getElementById('option2').click();
+                        break;
+                    case '1':
+                        document.getElementById('option3').click();
+                        break;
+                    case '2':
+                        document.getElementById('option4').click();
+                        break;
+                }
+            }
+        }
+
+        function handleKeyUp(event) {
+            pressedKeys.delete(event.key);
+        }
+
+        // 輔助函數
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function setOptionsText(options) {
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`option${i + 1}`).textContent = options[i] || '----';
+            }
+        }
+
+        function setCorrectAnswer(correctAnswer) {
+            for (let i = 1; i <= 4; i++) {
+                const button = document.getElementById(`option${i}`);
+                button.dataset.isCorrect = (button.textContent === correctAnswer) ? 'true' : 'false';
+            }
+        }
+
+        function clearOptionStyles() {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`option${i}`).classList.remove('correct-answer');
+            }
+        }
+
+        function markCorrectAnswer() {
+            for (let i = 1; i <= 4; i++) {
+                const button = document.getElementById(`option${i}`);
+                if (button.dataset.isCorrect === 'true') {
+                    button.classList.add('correct-answer');
+                    break;
+                }
+            }
+        }
+
+        function getCorrectImage() {
+            if (correctCount === 100) return 'fram-2-1.gif';
+            if ([10, 20, 40, 60, 80].includes(correctCount)) return 'fram-1-1.gif';
+            if (correctCount === 200) return 'surprise-3.gif';
+            return 'correct.gif';
+        }
+
+        function showResult(imageName) {
+            const resultDiv = document.getElementById('resultDisplay');
+            if (imageName === 'correct.gif') {
+                resultDiv.innerHTML = '<div style="font-size: 40px; color: #4ecdc4;">✓</div>';
+            } else if (imageName === 'wrong.gif') {
+                resultDiv.innerHTML = '<div style="font-size: 40px; color: #ff4757;">✗</div>';
+            } else {
+                resultDiv.innerHTML = '<div style="font-size: 40px;">🎉</div>';
+            }
+        }
+
+        function clearResult() {
+            document.getElementById('resultDisplay').innerHTML = '';
+        }
+
+        function addToErrorLog() {
+            if (!currentQuestion) return;
+            const zh = currentQuestion[1];
+            const en = currentQuestion[2];
+            const key = `${zh}-${en}`;
+
+            if (errorLog.has(key)) {
+                errorLog.set(key, errorLog.get(key) + 1);
+            } else {
+                errorLog.set(key, 1);
+            }
+
+            updateErrorLog();
+        }
+
+        function updateErrorLog() {
+            const tbody = document.getElementById('errorTableBody');
+            tbody.innerHTML = '';
+
+            let index = 1;
+            for (const [key, count] of errorLog.entries()) {
+                const [zh, en] = key.split('-');
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${index}</td>
+                    <td>${zh}</td>
+                    <td>${en}</td>
+                    <td>${count}</td>
+                `;
+                row.onclick = () => speak(en);
+                index++;
+            }
+        }
+
+        function toggleErrorLog() {
+            const errorLogDiv = document.getElementById('errorLog');
+            const appContainer = document.getElementById('appContainer');
+
+            if (document.getElementById('showErrorLog').checked) {
+                errorLogDiv.classList.add('show');
+                appContainer.classList.add('expanded');
+            } else {
+                errorLogDiv.classList.remove('show');
+                appContainer.classList.remove('expanded');
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+
+            const container = document.querySelector('.app-container');
+            container.insertBefore(errorDiv, container.firstChild);
+
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+
+        function getStoredLeaderboard() {
+            try { return JSON.parse(localStorage.getItem('enTest_leaderboard') || '[]'); } catch (e) { return []; }
+        }
+        function setStoredLeaderboard(list) {
+            try { localStorage.setItem('enTest_leaderboard', JSON.stringify(list)); } catch (e) {}
+        }
+    </script>
+    <script>
+    // PWA: register service worker, and auto-load the CSV shipped next to this page.
+    // The question bank is NOT embedded: it stays in -ALL.csv. Picking a file still overrides it.
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+        navigator.serviceWorker.register('./sw.js').catch(function(){});
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        if (location.protocol.indexOf('http') !== 0) return;
+        fetch('./-ALL.csv').then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(text){
+            if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+            var lines = text.split(String.fromCharCode(10));
+            var data = [];
+            for (var i=1;i<lines.length;i++){
+                var line=lines[i].trim(); if(!line) continue;
+                var cols=parseCSVLine(line);
+                if(cols.length>=3&&cols[1]&&cols[2]) data.push(cols);
+            }
+            if (!data.length) return;
+            rawCsvData = data; totalCount = 0; correctCount = 0;
+            errorLog.clear(); updateScore(); updateErrorLog(); initBatch();
+        }).catch(function(){});
+    });
+    </script>
+</body>
+</html>

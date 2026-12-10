@@ -646,6 +646,8 @@
         }
         let pressedKeys = new Set();
         let currentAudio = null;
+        let googleWatchdog = null;
+        let googleTTSFailed = false;
         let isQuizActive = false;    // 目前是否在測驗狀態
         let isAnswering = false;     // 防鎖定標記：防止連續快速點擊跳題
 
@@ -920,7 +922,11 @@
         // 語音播放（預設 Google 發音；Google 播不出來才用瀏覽器內建語音補一次）
         function speak(text) {
             stopCurrentAudio();
-            speakWithGoogleTTS(text);
+            if (googleTTSFailed) {
+                speakWithBrowserTTS(text);
+            } else {
+                speakWithGoogleTTS(text);
+            }
         }
 
         function speakWithBrowserTTS(text) {
@@ -962,10 +968,18 @@
         }
 
         function speakWithGoogleTTS(text) {
+            // iOS 上 Audio 播不出來時 play() 可能一直不回應、也不觸發 onerror，
+            // 造成完全沒聲音又不走備援。改用「真的開始播」+ 逾時守門來判斷。
             let fellBack = false;
+            let started = false;
+            const clearWatchdog = function() {
+                if (googleWatchdog) { clearTimeout(googleWatchdog); googleWatchdog = null; }
+            };
             const fallback = function() {
-                if (fellBack) return;
+                if (fellBack || started) return;
                 fellBack = true;
+                clearWatchdog();
+                googleTTSFailed = true;
                 speakWithBrowserTTS(text);
             };
             try {
@@ -973,14 +987,23 @@
                 const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodedText}`;
 
                 currentAudio = new Audio(audioUrl);
+                currentAudio.preload = 'auto';
+                currentAudio.onplaying = function() { started = true; clearWatchdog(); };
                 currentAudio.onerror = fallback;
-                currentAudio.play().catch(fallback);
+                currentAudio.onstalled = function() { if (!started) fallback(); };
+                currentAudio.onabort = function() { if (!started) fallback(); };
+                googleWatchdog = setTimeout(fallback, 1500);
+                const playPromise = currentAudio.play();
+                if (playPromise && playPromise.then) {
+                    playPromise.then(function() { started = true; clearWatchdog(); }).catch(fallback);
+                }
             } catch (error) {
                 fallback();
             }
         }
 
         function stopCurrentAudio() {
+            if (googleWatchdog) { clearTimeout(googleWatchdog); googleWatchdog = null; }
             if (currentAudio) {
                 currentAudio.pause();
                 currentAudio.currentTime = 0;

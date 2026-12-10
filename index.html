@@ -150,13 +150,6 @@
             transform: scale(1.1);
         }
 
-        .tts-option {
-            background: #e8f2ff;
-            padding: 6px 10px;
-            border-radius: 8px;
-            border: 1px solid #667eea;
-        }
-
         /* 模式切換區域（預習 / 測驗） */
         .section-view {
             display: none;
@@ -427,13 +420,6 @@
             font-size: 14px;
         }
 
-        .tts-status {
-            font-size: 12px;
-            color: #666;
-            text-align: center;
-            margin-top: 5px;
-        }
-
         /* 響應式適應 */
         @media (max-width: 900px) {
             .main-wrapper {
@@ -498,10 +484,6 @@
                         <input type="checkbox" id="autoRun" checked />
                         <label for="autoRun">自動播放</label>
                     </div>
-                    <div class="checkbox-item tts-option">
-                        <input type="checkbox" id="useGoogleTTS" />
-                        <label for="useGoogleTTS">🔊 Google語音（需連網）</label>
-                    </div>
                     <div class="checkbox-item">
                         <input type="checkbox" id="showErrorLog" />
                         <label for="showErrorLog">顯示錯誤記錄</label>
@@ -561,7 +543,6 @@
                         <button class="replay-btn" id="replayBtn" onclick="replayAudio()">🔊 重播 (空白鍵)</button>
                         <button class="btn-nav" onclick="initBatch()" style="font-size: 12px; padding: 6px 12px;">重新抽取15題</button>
                     </div>
-                    <div class="tts-status" id="ttsStatus"></div>
                 </div>
 
                 <div class="options-grid">
@@ -672,7 +653,6 @@
         document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('csvFile').addEventListener('change', loadCSV);
             document.getElementById('showErrorLog').addEventListener('change', toggleErrorLog);
-            document.getElementById('useGoogleTTS').addEventListener('change', updateTTSStatus);
             document.getElementById('enQuestion').addEventListener('change', onModeChange);
             
             // 鍵盤事件
@@ -684,15 +664,8 @@
             document.addEventListener('pointerdown', unlockTTS);
             document.addEventListener('touchstart', unlockTTS, { passive: true });
 
-            updateTTSStatus();
             renderLeaderboard();
         });
-
-        function updateTTSStatus() {
-            const status = document.getElementById('ttsStatus');
-            const useGoogle = document.getElementById('useGoogleTTS').checked;
-            status.textContent = useGoogle ? '使用 Google TTS 語音' : '使用瀏覽器內建語音';
-        }
 
         function onModeChange() {
             if (isQuizActive && currentQuestion) {
@@ -944,16 +917,10 @@
             }
         }
 
-        // 語音播放
+        // 語音播放（預設 Google 發音；Google 播不出來才用瀏覽器內建語音補一次）
         function speak(text) {
             stopCurrentAudio();
-            const useGoogleTTS = document.getElementById('useGoogleTTS').checked;
-
-            if (useGoogleTTS) {
-                speakWithGoogleTTS(text);
-            } else {
-                speakWithBrowserTTS(text);
-            }
+            speakWithGoogleTTS(text);
         }
 
         function speakWithBrowserTTS(text) {
@@ -995,19 +962,21 @@
         }
 
         function speakWithGoogleTTS(text) {
+            let fellBack = false;
+            const fallback = function() {
+                if (fellBack) return;
+                fellBack = true;
+                speakWithBrowserTTS(text);
+            };
             try {
                 const encodedText = encodeURIComponent(text);
                 const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodedText}`;
-                
+
                 currentAudio = new Audio(audioUrl);
-                currentAudio.onerror = function() {
-                    speakWithBrowserTTS(text);
-                };
-                currentAudio.play().catch(error => {
-                    speakWithBrowserTTS(text);
-                });
+                currentAudio.onerror = fallback;
+                currentAudio.play().catch(fallback);
             } catch (error) {
-                speakWithBrowserTTS(text);
+                fallback();
             }
         }
 
@@ -1017,7 +986,7 @@
                 currentAudio.currentTime = 0;
                 currentAudio = null;
             }
-            if (synth.speaking) {
+            if (synth && synth.speaking) {
                 synth.cancel();
             }
         }

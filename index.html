@@ -525,7 +525,7 @@
                 <div class="voice-switch">
                     <span>發音：</span>
                     <div class="voice-toggle">
-                        <button id="voiceGoogleBtn" class="voice-toggle-btn" onclick="setVoiceMode('google')">Google</button>
+                        <button id="voiceOnlineBtn" class="voice-toggle-btn" onclick="setVoiceMode('online')">線上</button>
                         <button id="voiceBrowserBtn" class="voice-toggle-btn" onclick="setVoiceMode('browser')">瀏覽器</button>
                     </div>
                 </div>
@@ -637,7 +637,7 @@
                 <button onclick="clearLeaderboard()" style="background: none; border: none; color: #888; font-size: 11px; cursor: pointer; text-decoration: underline;">清空排行榜歷史紀錄</button>
             </div>
         </div>
-        <div class="version-tag">EnTest v6 · <span id="audioStatus">發音：—</span></div>
+        <div class="version-tag">EnTest v7 · <span id="audioStatus">發音：—</span></div>
     </div>
 
     <script>
@@ -694,25 +694,24 @@
         }
 
         function updateVoiceToggle() {
-            const g = document.getElementById('voiceGoogleBtn');
+            const g = document.getElementById('voiceOnlineBtn');
             const b = document.getElementById('voiceBrowserBtn');
-            if (g) g.classList.toggle('active', voiceMode === 'google');
+            if (g) g.classList.toggle('active', voiceMode === 'online');
             if (b) b.classList.toggle('active', voiceMode === 'browser');
         }
 
         function setVoiceMode(mode) {
-            voiceMode = (mode === 'browser') ? 'browser' : 'google';
+            voiceMode = (mode === 'browser') ? 'browser' : 'online';
             try { localStorage.setItem('enTest_voice', voiceMode); } catch (e) {}
-            if (voiceMode === 'google') googleTTSFailed = false;
+            if (voiceMode === 'online') onlineTTSFailed = false;
             updateVoiceToggle();
         }
         let pressedKeys = new Set();
         let currentAudio = null;
-        let googleWatchdog = null;
-        let googleTTSFailed = false;
-        let googleClient = 'tw-ob';
-        let voiceMode = 'google';
-        try { voiceMode = localStorage.getItem('enTest_voice') || 'google'; } catch (e) { voiceMode = 'google'; }
+        let onlineWatchdog = null;
+        let onlineTTSFailed = false;
+        let voiceMode = 'online';
+        try { voiceMode = localStorage.getItem('enTest_voice') || 'online'; if (voiceMode === 'google') voiceMode = 'online'; } catch (e) { voiceMode = 'online'; }
         let isQuizActive = false;    // 目前是否在測驗狀態
         let isAnswering = false;     // 防鎖定標記：防止連續快速點擊跳題
 
@@ -985,16 +984,16 @@
             }
         }
 
-        // 語音播放：開關選「瀏覽器」就直接用瀏覽器聲音；選 Google 則先試 Google，
+        // 語音播放：開關選「瀏覽器」就直接用瀏覽器聲音；選「線上」則先試線上發音，
         // 播不出來才用瀏覽器聲音補一次（一個單字只唸一次）。
         function speak(text) {
             stopCurrentAudio();
             if (voiceMode === 'browser') {
                 speakWithBrowserTTS(text);
-            } else if (googleTTSFailed) {
+            } else if (onlineTTSFailed) {
                 speakWithBrowserTTS(text);
             } else {
-                speakWithGoogleTTS(text, googleClient);
+                speakWithOnlineTTS(text);
             }
         }
 
@@ -1042,42 +1041,37 @@
             }
         }
 
-        function speakWithGoogleTTS(text, client) {
-            // iOS 上 Audio 播不出來時 play() 可能一直不回應、也不觸發 onerror，
-            // 造成完全沒聲音又不走備援。改用「真的開始播」+ 逾時守門來判斷。
-            // tw-ob 播不出來就再試 gtx，兩個都不行才換瀏覽器聲音。
+        function speakWithOnlineTTS(text) {
+            // 線上發音改用有道字典音檔：它是含 Content-Length 的完整 MP3，
+            // iPhone 播得了。Google translate_tts 是無長度的串流，iOS 播不出來。
+            // 若仍播不出來，逾時就換瀏覽器聲音補一次。
             let fellBack = false;
             let started = false;
             const clearWatchdog = function() {
-                if (googleWatchdog) { clearTimeout(googleWatchdog); googleWatchdog = null; }
+                if (onlineWatchdog) { clearTimeout(onlineWatchdog); onlineWatchdog = null; }
             };
             const fallback = function() {
                 if (fellBack || started) return;
                 fellBack = true;
                 clearWatchdog();
                 if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
-                if (client === 'tw-ob') {
-                    googleClient = 'gtx';
-                    speakWithGoogleTTS(text, 'gtx');
-                } else {
-                    googleTTSFailed = true;
-                    speakWithBrowserTTS(text);
-                }
+                onlineTTSFailed = true;
+                speakWithBrowserTTS(text);
             };
             try {
                 const encodedText = encodeURIComponent(text);
-                const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=${client}&q=${encodedText}`;
+                const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodedText}&type=2`;
 
                 currentAudio = new Audio(audioUrl);
                 currentAudio.preload = 'auto';
-                currentAudio.onplaying = function() { started = true; clearWatchdog(); setAudioStatus('Google'); };
+                currentAudio.onplaying = function() { started = true; clearWatchdog(); setAudioStatus('線上'); };
                 currentAudio.onerror = fallback;
                 currentAudio.onstalled = function() { if (!started) fallback(); };
                 currentAudio.onabort = function() { if (!started) fallback(); };
-                googleWatchdog = setTimeout(fallback, 1500);
+                onlineWatchdog = setTimeout(fallback, 1500);
                 const playPromise = currentAudio.play();
                 if (playPromise && playPromise.then) {
-                    playPromise.then(function() { started = true; clearWatchdog(); setAudioStatus('Google'); }).catch(fallback);
+                    playPromise.then(function() { started = true; clearWatchdog(); setAudioStatus('線上'); }).catch(fallback);
                 }
             } catch (error) {
                 fallback();
@@ -1085,7 +1079,7 @@
         }
 
         function stopCurrentAudio() {
-            if (googleWatchdog) { clearTimeout(googleWatchdog); googleWatchdog = null; }
+            if (onlineWatchdog) { clearTimeout(onlineWatchdog); onlineWatchdog = null; }
             if (currentAudio) {
                 currentAudio.pause();
                 currentAudio.currentTime = 0;

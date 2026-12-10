@@ -637,7 +637,7 @@
                 <button onclick="clearLeaderboard()" style="background: none; border: none; color: #888; font-size: 11px; cursor: pointer; text-decoration: underline;">清空排行榜歷史紀錄</button>
             </div>
         </div>
-        <div class="version-tag">EnTest v7 · <span id="audioStatus">發音：—</span></div>
+        <div class="version-tag">EnTest v8 · <span id="audioStatus">發音：—</span></div>
     </div>
 
     <script>
@@ -710,6 +710,7 @@
         let currentAudio = null;
         let onlineWatchdog = null;
         let onlineTTSFailed = false;
+        let hasInteracted = false;
         let voiceMode = 'online';
         try { voiceMode = localStorage.getItem('enTest_voice') || 'online'; if (voiceMode === 'google') voiceMode = 'online'; } catch (e) { voiceMode = 'online'; }
         let isQuizActive = false;    // 目前是否在測驗狀態
@@ -729,6 +730,9 @@
             if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
             document.addEventListener('pointerdown', unlockTTS);
             document.addEventListener('touchstart', unlockTTS, { passive: true });
+            document.addEventListener('pointerdown', function() {
+                if (!hasInteracted) { hasInteracted = true; onlineTTSFailed = false; }
+            });
 
             updateVoiceToggle();
             renderLeaderboard();
@@ -1055,7 +1059,7 @@
                 fellBack = true;
                 clearWatchdog();
                 if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
-                onlineTTSFailed = true;
+                if (hasInteracted) onlineTTSFailed = true;
                 speakWithBrowserTTS(text);
             };
             try {
@@ -1068,7 +1072,7 @@
                 currentAudio.onerror = fallback;
                 currentAudio.onstalled = function() { if (!started) fallback(); };
                 currentAudio.onabort = function() { if (!started) fallback(); };
-                onlineWatchdog = setTimeout(fallback, 1500);
+                onlineWatchdog = setTimeout(fallback, 2500);
                 const playPromise = currentAudio.play();
                 if (playPromise && playPromise.then) {
                     playPromise.then(function() { started = true; clearWatchdog(); setAudioStatus('線上'); }).catch(fallback);

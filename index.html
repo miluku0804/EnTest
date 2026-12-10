@@ -89,6 +89,12 @@
         .leaderboard-table tr:hover {
             background: #f0f2ff;
         }
+        .version-tag {
+            font-size: 11px;
+            color: #aaa;
+            text-align: center;
+            margin: 18px 0 6px;
+        }
 
         .header {
             text-align: center;
@@ -597,6 +603,7 @@
                 <button onclick="clearLeaderboard()" style="background: none; border: none; color: #888; font-size: 11px; cursor: pointer; text-decoration: underline;">清空排行榜歷史紀錄</button>
             </div>
         </div>
+        <div class="version-tag">EnTest v5 · <span id="audioStatus">發音：—</span></div>
     </div>
 
     <script>
@@ -639,15 +646,23 @@
             ttsUnlocked = true;
             try {
                 synth.resume();
-                const warm = new SpeechSynthesisUtterance(' ');
-                warm.volume = 0;
-                synth.speak(warm);
+                if (!synth.speaking && !synth.pending) {
+                    const warm = new SpeechSynthesisUtterance(' ');
+                    warm.volume = 0;
+                    synth.speak(warm);
+                }
             } catch (e) {}
+        }
+
+        function setAudioStatus(msg) {
+            const el = document.getElementById('audioStatus');
+            if (el) el.textContent = '發音：' + msg;
         }
         let pressedKeys = new Set();
         let currentAudio = null;
         let googleWatchdog = null;
         let googleTTSFailed = false;
+        let googleClient = 'tw-ob';
         let isQuizActive = false;    // 目前是否在測驗狀態
         let isAnswering = false;     // 防鎖定標記：防止連續快速點擊跳題
 
@@ -925,13 +940,14 @@
             if (googleTTSFailed) {
                 speakWithBrowserTTS(text);
             } else {
-                speakWithGoogleTTS(text);
+                speakWithGoogleTTS(text, googleClient);
             }
         }
 
         function speakWithBrowserTTS(text) {
             if (!('speechSynthesis' in window) || !synth) return;
             unlockTTS();
+            let retried = false;
             const doSpeak = function() {
                 try { synth.resume(); } catch (e) {}
                 const utterance = new SpeechSynthesisUtterance(text);
@@ -939,6 +955,11 @@
                 const voice = pickEnglishVoice();
                 if (voice) utterance.voice = voice;
                 utterance.rate = 0.8;
+                utterance.onerror = function() {
+                    // iOS 偶爾會把 utterance 靜悄悄丟掉，失敗時再試一次。
+                    if (!retried) { retried = true; setTimeout(doSpeak, 300); }
+                };
+                setAudioStatus('瀏覽器');
                 synth.speak(utterance);
             };
             const start = function() {
@@ -961,15 +982,16 @@
             if (synth.speaking) {
                 // On iOS, speaking right after cancel() can drop the new utterance.
                 try { synth.cancel(); } catch (e) {}
-                setTimeout(start, 80);
+                setTimeout(start, 150);
             } else {
                 start();
             }
         }
 
-        function speakWithGoogleTTS(text) {
+        function speakWithGoogleTTS(text, client) {
             // iOS 上 Audio 播不出來時 play() 可能一直不回應、也不觸發 onerror，
             // 造成完全沒聲音又不走備援。改用「真的開始播」+ 逾時守門來判斷。
+            // tw-ob 播不出來就再試 gtx，兩個都不行才換瀏覽器聲音。
             let fellBack = false;
             let started = false;
             const clearWatchdog = function() {
@@ -979,23 +1001,29 @@
                 if (fellBack || started) return;
                 fellBack = true;
                 clearWatchdog();
-                googleTTSFailed = true;
-                speakWithBrowserTTS(text);
+                if (currentAudio) { try { currentAudio.pause(); } catch (e) {} }
+                if (client === 'tw-ob') {
+                    googleClient = 'gtx';
+                    speakWithGoogleTTS(text, 'gtx');
+                } else {
+                    googleTTSFailed = true;
+                    speakWithBrowserTTS(text);
+                }
             };
             try {
                 const encodedText = encodeURIComponent(text);
-                const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodedText}`;
+                const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=${client}&q=${encodedText}`;
 
                 currentAudio = new Audio(audioUrl);
                 currentAudio.preload = 'auto';
-                currentAudio.onplaying = function() { started = true; clearWatchdog(); };
+                currentAudio.onplaying = function() { started = true; clearWatchdog(); setAudioStatus('Google'); };
                 currentAudio.onerror = fallback;
                 currentAudio.onstalled = function() { if (!started) fallback(); };
                 currentAudio.onabort = function() { if (!started) fallback(); };
                 googleWatchdog = setTimeout(fallback, 1500);
                 const playPromise = currentAudio.play();
                 if (playPromise && playPromise.then) {
-                    playPromise.then(function() { started = true; clearWatchdog(); }).catch(fallback);
+                    playPromise.then(function() { started = true; clearWatchdog(); setAudioStatus('Google'); }).catch(fallback);
                 }
             } catch (error) {
                 fallback();

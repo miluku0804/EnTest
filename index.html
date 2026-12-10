@@ -631,6 +631,38 @@
         let batchErrorCount = 0;   // 本輪測驗錯題數記錄
         let errorLog = new Map();
         let synth = window.speechSynthesis;
+        let availableVoices = [];
+        let voicesReady = false;
+        let ttsUnlocked = false;
+
+        // iOS Safari: voices load asynchronously; without an explicit voice
+        // the utterance can stay silent. Load them and pick an English one.
+        function loadVoices() {
+            try {
+                availableVoices = synth.getVoices() || [];
+                voicesReady = availableVoices.length > 0;
+            } catch (e) { voicesReady = false; }
+        }
+        function pickEnglishVoice() {
+            if (!availableVoices.length) return null;
+            const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
+            const us = availableVoices.filter(v => norm(v).indexOf('en-us') === 0);
+            if (us.length) return us[0];
+            const en = availableVoices.filter(v => norm(v).indexOf('en') === 0);
+            return en.length ? en[0] : availableVoices[0];
+        }
+        // iOS blocks speech until a user gesture; warm up the audio session
+        // on the first tap so later speaks are actually heard.
+        function unlockTTS() {
+            if (ttsUnlocked || !synth) return;
+            ttsUnlocked = true;
+            try {
+                synth.resume();
+                const warm = new SpeechSynthesisUtterance(' ');
+                warm.volume = 0;
+                synth.speak(warm);
+            } catch (e) {}
+        }
         let pressedKeys = new Set();
         let currentAudio = null;
         let isQuizActive = false;    // 目前是否在測驗狀態
@@ -647,6 +679,11 @@
             document.addEventListener('keydown', handleKeyDown);
             document.addEventListener('keyup', handleKeyUp);
             
+            loadVoices();
+            if (synth && 'onvoiceschanged' in synth) synth.onvoiceschanged = loadVoices;
+            document.addEventListener('pointerdown', unlockTTS);
+            document.addEventListener('touchstart', unlockTTS, { passive: true });
+
             updateTTSStatus();
             renderLeaderboard();
         });
@@ -920,13 +957,41 @@
         }
 
         function speakWithBrowserTTS(text) {
+            if (!('speechSynthesis' in window) || !synth) return;
+            unlockTTS();
+            const doSpeak = function() {
+                try { synth.resume(); } catch (e) {}
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                const voice = pickEnglishVoice();
+                if (voice) utterance.voice = voice;
+                utterance.rate = 0.8;
+                synth.speak(utterance);
+            };
+            const start = function() {
+                if (!voicesReady) {
+                    // Voices may still be loading (iOS); wait briefly, then speak anyway.
+                    let done = false;
+                    const finish = function() { if (done) return; done = true; doSpeak(); };
+                    try {
+                        synth.addEventListener('voiceschanged', function h() {
+                            synth.removeEventListener('voiceschanged', h);
+                            loadVoices();
+                            finish();
+                        });
+                    } catch (e) {}
+                    setTimeout(finish, 800);
+                } else {
+                    doSpeak();
+                }
+            };
             if (synth.speaking) {
-                synth.cancel();
+                // On iOS, speaking right after cancel() can drop the new utterance.
+                try { synth.cancel(); } catch (e) {}
+                setTimeout(start, 80);
+            } else {
+                start();
             }
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-US';
-            utterance.rate = 0.8;
-            synth.speak(utterance);
         }
 
         function speakWithGoogleTTS(text) {

@@ -11,634 +11,317 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>English Test 手機版</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg: #e9eef7;
+            --card: #ffffff;
+            --ink: #23233a;
+            --muted: #5b5b78;
+            --line: #d9deee;
+            --opt-bg: #e7ebf7;
+            --opt-border: #b9c4e8;
+            --good-bg: #e3f7ec;
+            --good-border: #34c172;
+            --good-ink: #1f9d55;
+            --bad-bg: #fdecec;
+            --bad-border: #f07676;
+            --bad-ink: #d64545;
+            --yellow: #ffd93d;
+            --header-blue: #2f6fb2;
+            --shadow: 0 8px 24px rgba(50,60,120,0.12);
         }
-
+        html[data-theme="dark"] {
+            --bg: #14142a;
+            --card: #22223c;
+            --ink: #f2f2fa;
+            --muted: #b3b3cc;
+            --line: #3d3d5e;
+            --opt-bg: #2b2b47;
+            --opt-border: #45456e;
+            --good-bg: #12382a;
+            --bad-bg: #472222;
+            --header-blue: #26598f;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            font-family: 'Microsoft YaHei', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'PingFang TC', 'PingFang SC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
             min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: flex-start;
-            padding: 30px 20px;
+            padding: calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
         }
-
-        /* 整體外層，改為 Flex 支援右側排行榜 */
-        .main-wrapper {
-            display: flex;
-            gap: 20px;
-            width: 100%;
-            max-width: 1050px;
-            align-items: flex-start;
-        }
-
-        .app-container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            padding: 30px;
-            flex: 1;
-            min-width: 0;
-            transition: all 0.3s ease;
-        }
-
-        /* 右側排行榜專用區塊 */
-        .leaderboard-container {
-            width: 380px;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            padding: 25px;
-            flex-shrink: 0;
-        }
-
-        .leaderboard-container h2 {
-            font-size: 1.5em;
-            color: #333;
-            margin-bottom: 15px;
-            text-align: center;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .leaderboard-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        .leaderboard-table th,
-        .leaderboard-table td {
-            padding: 8px 6px;
-            text-align: center;
-            border-bottom: 1px solid #e0e7ff;
-        }
-
-        .leaderboard-table th {
-            background: #667eea;
-            color: white;
-            font-weight: 500;
-        }
-
-        .leaderboard-table tr:hover {
-            background: #f0f2ff;
-        }
-        .version-tag {
-            font-size: 11px;
-            color: #aaa;
-            text-align: center;
-            margin: 18px 0 6px;
-        }
-        .voice-switch {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 10px;
-            font-size: 13px;
-            color: #555;
-        }
-        .voice-toggle {
-            display: inline-flex;
-            border: 1px solid #667eea;
-            border-radius: 20px;
-            overflow: hidden;
-        }
-        .voice-toggle-btn {
-            border: none;
-            background: #fff;
-            color: #667eea;
-            font-size: 13px;
-            padding: 5px 14px;
-            cursor: pointer;
-        }
-        .voice-toggle-btn.active {
-            background: #667eea;
-            color: #fff;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .header h1 {
-            color: #333;
-            font-size: 2.2em;
-            margin-bottom: 10px;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .file-input {
-            flex: 1;
-            min-width: 200px;
-        }
-
-        .file-input input[type="file"] {
-            width: 100%;
-            padding: 10px;
-            border: 2px dashed #667eea;
-            border-radius: 10px;
-            background: #f8f9ff;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .file-input input[type="file"]:hover {
-            border-color: #764ba2;
-            background: #f0f2ff;
-        }
-
-        .checkbox-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .checkbox-item {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 13px;
-        }
-
-        .checkbox-item input[type="checkbox"] {
-            transform: scale(1.1);
-        }
-
-        /* 模式切換區域（預習 / 測驗） */
-        .section-view {
-            display: none;
-        }
-
-        .section-view.active {
-            display: block;
-        }
-
-        /* 單字卡樣式 */
-        .flashcard-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #f8f9ff;
-            border: 2px solid #667eea;
-            border-radius: 20px;
-            padding: 30px;
-            margin: 15px 0;
-            min-height: 200px;
-            text-align: center;
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
-            cursor: pointer;
-        }
-
-        .flashcard-en {
-            font-size: 32px;
-            font-weight: bold;
-            color: #667eea;
-            margin-bottom: 12px;
-        }
-
-        .flashcard-zh {
-            font-size: 22px;
-            color: #555;
-        }
-
-        .flashcard-progress {
-            font-size: 14px;
-            color: #888;
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        .flashcard-actions {
-            display: flex;
-            gap: 12px;
-            justify-content: center;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .btn-primary {
-            padding: 12px 24px;
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.3);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(118, 75, 162, 0.4);
-        }
-
-        .btn-nav {
-            padding: 8px 16px;
-            background: #e0e7ff;
-            color: #667eea;
-            border: none;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .btn-nav:hover {
-            background: #667eea;
-            color: white;
-        }
-
-        .score-display {
-            display: flex;
-            justify-content: space-around;
-            margin-bottom: 20px;
-            padding: 12px;
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            border-radius: 15px;
-            color: white;
-        }
-
-        .score-item {
-            text-align: center;
-        }
-
-        .score-item .label {
-            font-size: 13px;
-            opacity: 0.9;
-        }
-
-        .score-item .value {
-            font-size: 22px;
-            font-weight: bold;
-        }
-
-        .question-area {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .question-text {
-            font-size: 26px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 10px;
-            min-height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f8f9ff;
-            border-radius: 15px;
-            padding: 15px;
-            border: 2px solid #e0e7ff;
-        }
-
-        .result-display {
-            width: 100%;
-            height: 80px;
-            margin: 10px auto;
-            border-radius: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f8f9ff;
-            border: 2px solid #e0e7ff;
-        }
-
-        .result-display img {
-            max-width: 100%;
-            max-height: 75px;
-            border-radius: 10px;
-        }
-
-        .options-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 15px;
-        }
-
-        .option-btn {
-            padding: 14px 18px;
-            font-size: 16px;
-            border: 2px solid #667eea;
-            border-radius: 15px;
-            background: white;
-            color: #667eea;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 500;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .option-btn:hover {
-            background: #667eea;
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-        }
-
-        .option-btn:active {
-            transform: translateY(0);
-        }
-
-        .option-btn.correct-answer {
-            border-color: #ff4757;
-            border-width: 3px;
-            animation: pulse 0.5s ease-in-out;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
-        }
-
-        .replay-btn {
-            padding: 8px 16px;
-            background: #4ecdc4;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: all 0.3s ease;
-        }
-
-        .replay-btn:hover {
-            background: #45b7aa;
-            transform: translateY(-2px);
-        }
-
-        .error-log {
-            margin-top: 20px;
-            padding: 15px;
-            background: #f8f9ff;
-            border-radius: 15px;
-            border: 2px solid #e0e7ff;
-            display: none;
-        }
-
-        .error-log.show {
-            display: block;
-        }
-
-        .error-log h3 {
-            color: #333;
-            margin-bottom: 10px;
-        }
-
-        .error-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .error-table th,
-        .error-table td {
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid #e0e7ff;
-            font-size: 13px;
-        }
-
-        .error-table th {
-            background: #667eea;
-            color: white;
-            font-weight: 500;
-        }
-
-        .error-table tr:hover {
-            background: #f0f2ff;
-            cursor: pointer;
-        }
-
-        .keyboard-hint {
-            text-align: center;
-            margin-top: 10px;
-            font-size: 12px;
-            color: #666;
-            opacity: 0.8;
-        }
-
-        .error-message {
-            color: #ff4757;
-            text-align: center;
-            padding: 10px;
-            background: #ffe0e0;
-            border-radius: 10px;
-            margin: 10px 0;
-            font-size: 14px;
-        }
-
-        /* 響應式適應 */
-        @media (max-width: 900px) {
-            .main-wrapper {
-                flex-direction: column;
-                align-items: center;
-            }
-            .leaderboard-container {
-                width: 100%;
-            }
-        }
-
-        /* --- 手機版追加（不內嵌題庫，CSV 仍由使用者自行選取） --- */
         button, input { touch-action: manipulation; }
-        * { -webkit-tap-highlight-color: transparent; }
-        body { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
-        .app-container { padding: 20px 16px; }
-        .header h1 { font-size: 1.8em; }
-        .question-text { font-size: 30px; line-height: 1.25; min-height: 56px; padding: 12px; }
-        .flashcard-en { font-size: 30px; }
-        .flashcard-zh { font-size: 20px; }
-        .option-btn { min-height: 52px; }
-        .btn-primary { min-height: 48px; }
-        .btn-nav, .replay-btn { min-height: 44px; }
-        @media (max-width: 600px) {
-            .options-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-            .option-btn { min-height: 64px; font-size: 18px; line-height: 1.25; padding: 12px 10px; }
-            .controls { flex-direction: column; align-items: stretch; }
-            .file-input { min-width: 0; }
-            .score-display { padding: 10px 6px; }
-            .flashcard-container { padding: 22px 14px; min-height: 170px; }
-            .leaderboard-container { padding: 18px 14px; }
+        .main-wrapper { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: stretch; }
+
+        /* 頂部紫色標題 */
+        .app-banner {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            color: #fff;
+            text-align: center;
+            padding: 14px 16px 12px;
         }
+        .app-banner h1 { font-size: 22px; font-weight: 900; letter-spacing: 0.04em; }
+        .app-subtitle { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.85); margin-top: 2px; letter-spacing: 0.1em; }
+
+        /* 彩色膠囊列：亮 = 選取中，暗 = 未選取 */
+        .pill-row { display: flex; gap: 6px; margin-top: 12px; }
+        .pill {
+            flex: 1; min-height: 38px; padding: 8px 2px;
+            border: none; border-radius: 999px; cursor: pointer;
+            font-size: 13px; font-weight: 800; color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s, transform 0.1s;
+            font-family: inherit;
+        }
+        .pill:active { transform: scale(0.95); }
+        .pill-file.on  { background: #f06292; }
+        .pill-file.off { background: #a63d63; }
+        .pill-en.on    { background: #ffd93d; color: #5a4a00; }
+        .pill-en.off   { background: #8f6f14; }
+        .pill-auto.on  { background: #1fc79b; }
+        .pill-auto.off { background: #147a5f; }
+        .pill-error.on  { background: #3d8bc2; }
+        .pill-error.off { background: #255a80; }
+        .pill-board.on  { background: #ff8c42; }
+        .pill-board.off { background: #b35a1e; }
+
+        /* 底部控制列：發音切換 + 風格切換，置於最下方讓操作區往上 */
+        .bottom-controls { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: nowrap; margin-top: 18px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+        .control-group { display: flex; align-items: center; gap: 8px; }
+        .seg-toggle { display: inline-flex; border: 2px solid #667eea; border-radius: 999px; overflow: hidden; background: var(--card); }
+        .seg-toggle-btn { border: none; background: transparent; color: #667eea; font-size: 13px; font-weight: 700; padding: 6px 14px; min-height: 34px; cursor: pointer; font-family: inherit; }
+        .seg-toggle-btn.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+
+        /* 題目卡：藍色標題列 + 白色內容 */
+        .app-container { width: 100%; }
+        .section-view { display: none; }
+        .section-view.active { display: block; }
+        .qcard { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); margin-top: 14px; overflow: hidden; }
+        .qcard-header { background: var(--header-blue); color: #fff; text-align: center; padding: 10px 12px; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; }
+        .qcard-body { padding: 18px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+        .init-text { font-size: 20px; font-weight: 800; line-height: 1.4; padding: 14px 0; }
+        .flashcard-body { cursor: pointer; }
+        .flashcard-en { font-size: 38px; font-weight: 800; line-height: 1.2; }
+        .flashcard-zh { font-size: 26px; font-weight: 700; line-height: 1.3; }
+        .question-text { font-size: 30px; line-height: 1.25; font-weight: 800; letter-spacing: 0.04em; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+        .question-text.zh-question { font-size: 34px; line-height: 1.2; }
+        .replay-btn {
+            background: #e2f6ea; color: #1f7a4d; border: 1.5px solid #b7e6c9;
+            font-size: 16px; font-weight: 800; padding: 10px 24px; min-height: 46px;
+            border-radius: 12px; cursor: pointer; font-family: inherit;
+        }
+        .replay-btn:active { transform: scale(0.96); opacity: 0.8; }
+        html[data-theme="dark"] .replay-btn { background: #12382a; color: #7be0a8; border-color: #1f5c40; }
+
+        /* 單字卡導覽 + 開始測試 */
+        .nav-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+        .btn-nav {
+            flex: 0 0 42%; padding: 14px; min-height: 54px;
+            background: #3d8bc2; color: #fff; border: none; border-radius: 14px;
+            font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
+        }
+        .btn-nav:active { transform: scale(0.97); }
+        .btn-start {
+            width: 100%; padding: 14px; min-height: 58px; margin-top: 14px;
+            background: linear-gradient(135deg, #f26d6d, #ef5350); color: #fff;
+            border: none; border-radius: 16px; font-size: 20px; font-weight: 900;
+            cursor: pointer; box-shadow: 0 8px 20px rgba(239,83,80,0.35); font-family: inherit;
+        }
+        .btn-start:active { transform: scale(0.98); }
+        .keyboard-hint { text-align: center; margin-top: 12px; font-size: 12px; color: var(--muted); opacity: 0.85; }
+
+        /* 測驗進度膠囊 + 進度條 */
+        .progress-block { margin-top: 14px; }
+        .progress-pills { display: flex; justify-content: space-between; gap: 12px; }
+        .progress-pill {
+            background: #1f5fa8; color: #fff; border-radius: 999px;
+            padding: 7px 16px; font-size: 15px; font-weight: 800; min-height: 36px;
+            display: flex; align-items: center;
+        }
+        .progress-track { margin-top: 10px; height: 8px; border-radius: 999px; background: #d5dbe8; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: var(--yellow); border-radius: 999px; transition: width 0.35s ease; }
+        html[data-theme="dark"] .progress-track { background: #33334f; }
+
+        /* 答題回饋 + 選項 */
+        .result-display { width: 100%; min-height: 28px; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 17px; font-weight: 800; text-align: center; }
+        .result-display .ok { color: var(--good-ink); }
+        .result-display .bad { color: var(--bad-ink); }
+        .result-display .party { font-size: 28px; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+        .options-grid.locked { pointer-events: none; }
+        .option-btn {
+            font-size: 21px; font-weight: 700; background: var(--opt-bg);
+            border: 2px solid var(--opt-border); color: var(--ink);
+            border-radius: 16px; min-height: 68px; padding: 12px 8px;
+            cursor: pointer; text-align: center; word-break: break-word;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            font-family: inherit;
+        }
+        .option-btn:active { transform: scale(0.97); }
+        .option-btn.correct, .option-btn.correct-answer { background: var(--good-bg); border-color: var(--good-border); color: var(--good-ink); }
+        .option-btn.correct::after, .option-btn.correct-answer::after { content: ' \2713'; font-weight: 900; }
+        .option-btn.wrong { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad-ink); }
+        .option-btn.wrong::after { content: ' \2717'; font-weight: 900; }
+        .option-btn.dim { opacity: 0.45; }
+        .quiz-foot { text-align: center; margin-top: 8px; }
+        .btn-ghost { background: transparent; border: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 8px 10px; min-height: 40px; font-family: inherit; }
+
+        /* 錯誤紀錄 / 排行榜面板 */
+        .panel { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); margin-top: 16px; overflow: hidden; }
+        .panel-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+        .panel-header .panel-title { grid-column: 2; }
+        .panel-badge { grid-column: 3; justify-self: end; font-size: 13px; font-weight: 800; background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.4); border-radius: 999px; padding: 3px 10px; }
+        .panel-badge:empty { display: none; }
+        .panel-body { padding: 14px 16px 12px; }
+        .panel-foot { text-align: right; margin-top: 4px; }
+        .empty-state { text-align: center; color: var(--muted); font-size: 15px; font-weight: 700; padding: 18px 0; }
+        .error-row {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--opt-bg); border: 1.5px solid var(--opt-border);
+            border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer;
+        }
+        .error-row:active { transform: scale(0.99); }
+        .error-zh { font-size: 19px; font-weight: 800; }
+        .error-en { font-size: 17px; color: var(--muted); flex: 1; }
+        .error-count-pill { background: var(--bad-bg); color: var(--bad-ink); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+        .error-speaker { font-size: 18px; }
+        .board-row { display: flex; align-items: center; gap: 10px; padding: 11px 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
+        .board-row:last-child { border-bottom: none; }
+        .board-date { color: var(--muted); font-weight: 700; }
+        .board-rate { margin-left: auto; font-size: 17px; font-weight: 900; color: #667eea; }
+        .error-message { color: #d64545; text-align: center; padding: 12px; background: var(--bad-bg); border-radius: 14px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+        .version-tag { font-size: 11px; color: var(--muted); text-align: center; margin-top: 16px; }
+
         @media (hover: none), (pointer: coarse) {
             .keyboard-hint { display: none; }
         }
-        /* 出題區：上方題目、下方 2x2 選項，收緊間距 */
-        .question-area { margin-bottom: 12px; }
-        .score-display { margin-bottom: 12px; }
-        .question-text.zh-question { font-size: 34px; line-height: 1.2; }
-        .options-grid { gap: 10px; margin-bottom: 12px; }
-        .option-btn { line-height: 1.25; }
     </style>
 </head>
 <body>
-    <div class="main-wrapper">
-        <!-- 主程式區域 -->
-        <div class="app-container" id="appContainer">
-            <div class="header">
-                <h1>🎯 English Test</h1>
-            </div>
+    <script>
+    // 風格：預設明亮；若上次選了深色，畫面出現前就先套用，避免閃爍
+    try { if (localStorage.getItem('enTest_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    </script>
+<div class="main-wrapper">
+<header class="app-banner">
+<h1>🎯 English Test</h1>
+<div class="app-subtitle">英文測試小工具</div>
+</header>
 
-            <div class="controls">
-                <div class="file-input">
-                    <input type="file" id="csvFile" accept=".csv" />
-                </div>
-                <div class="checkbox-group">
-                    <div class="checkbox-item">
-                        <input type="checkbox" id="enQuestion" checked />
-                        <label for="enQuestion">英文出題</label>
-                    </div>
-                    <div class="checkbox-item">
-                        <input type="checkbox" id="autoRun" checked />
-                        <label for="autoRun">自動播放</label>
-                    </div>
-                    <div class="checkbox-item">
-                        <input type="checkbox" id="showErrorLog" />
-                        <label for="showErrorLog">顯示錯誤記錄</label>
-                    </div>
-                </div>
-                <div class="voice-switch">
-                    <span>發音：</span>
-                    <div class="voice-toggle">
-                        <button id="voiceOnlineBtn" class="voice-toggle-btn" onclick="setVoiceMode('online')">線上</button>
-                        <button id="voiceBrowserBtn" class="voice-toggle-btn" onclick="setVoiceMode('browser')">瀏覽器</button>
-                    </div>
-                </div>
-            </div>
+<div class="pill-row">
+<label class="pill pill-file on" id="pillFile">選擇檔案<input type="file" id="csvFile" accept=".csv" hidden></label>
+<button type="button" class="pill pill-en on" id="pillEn" onclick="toggleEnQuestion()">英文出題</button>
+<button type="button" class="pill pill-auto on" id="pillAuto" onclick="toggleAutoRun()">自動播放</button>
+<button type="button" class="pill pill-error off" id="pillError" onclick="toggleErrorPill()">錯誤紀錄</button>
+<button type="button" class="pill pill-board off" id="pillBoard" onclick="toggleBoardPill()">排行榜</button>
+</div>
+<!-- 狀態保存：沿用原有 JS 讀取 checkbox 的邏輯 -->
+<input type="checkbox" id="enQuestion" checked hidden>
+<input type="checkbox" id="autoRun" checked hidden>
+<input type="checkbox" id="showErrorLog" hidden>
 
+<div class="app-container" id="appContainer">
+<div id="initArea" class="qcard">
+<div class="qcard-header">開始之前</div>
+<div class="qcard-body">
+<div class="init-text">請選擇 CSV 檔案開始測驗</div>
+</div>
+</div>
 
-            <!-- 初始提醒區域 -->
-            <div id="initArea" class="question-area">
-                <div class="question-text">請選擇 CSV 檔案開始測驗</div>
-            </div>
+<div id="previewSection" class="section-view">
+<div class="qcard">
+<div class="qcard-header" id="flashcardProgress">單字卡預習：1/20</div>
+<div class="qcard-body flashcard-body" onclick="replayAudio()">
+<div class="flashcard-en" id="cardEn">English</div>
+<div class="flashcard-zh" id="cardZh">中文</div>
+<button type="button" class="replay-btn" onclick="event.stopPropagation(); replayAudio()">🔊 重播發音</button>
+</div>
+</div>
+<div class="nav-row">
+<button type="button" class="btn-nav" onclick="prevCard()">▲ 上一個</button>
+<button type="button" class="btn-nav" onclick="nextCard()">▼ 下一個</button>
+</div>
+<button type="button" class="btn-start" onclick="startQuiz()">🚀 開始測試</button>
+<div class="keyboard-hint">單字卡快捷鍵：上一個 | 下一個 | 重播語音</div>
+</div>
 
-            <!-- 1. 單字卡預習區域 -->
-            <div id="previewSection" class="section-view">
-                <div class="flashcard-progress" id="flashcardProgress">單字卡預習：1 / 15</div>
-                <div class="flashcard-container" onclick="replayAudio()">
-                    <div class="flashcard-en" id="cardEn">English</div>
-                    <div class="flashcard-zh" id="cardZh">中文</div>
-                </div>
-                
-                <div class="flashcard-actions">
-                    <button class="btn-nav" onclick="prevCard()">▲ 上一個 (↑)</button>
-                    <button class="btn-nav" onclick="nextCard()">▼ 下一個 (↓)</button>
-                    <button class="replay-btn" onclick="replayAudio()">🔊 重播發音 (空白鍵)</button>
-                </div>
+<div id="quizSection" class="section-view">
+<div class="progress-block">
+<div class="progress-pills">
+<span class="progress-pill" id="progressChip">第1題 / 20題</span>
+<span class="progress-pill" id="scoreChip">得分 0</span>
+</div>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+<div class="qcard">
+<div class="qcard-header" id="questionLabel">這個英文是什麼？</div>
+<div class="qcard-body">
+<div class="question-text" id="questionText">---</div>
+<button type="button" class="replay-btn" id="replayBtn" onclick="replayAudio()">🔊 重播發音</button>
+</div>
+</div>
+<div class="result-display" id="resultDisplay"></div>
+<div class="options-grid" id="optionsGrid">
+<button type="button" class="option-btn" id="option1" onclick="checkAnswer(this)">選項1</button>
+<button type="button" class="option-btn" id="option2" onclick="checkAnswer(this)">選項2</button>
+<button type="button" class="option-btn" id="option3" onclick="checkAnswer(this)">選項3</button>
+<button type="button" class="option-btn" id="option4" onclick="checkAnswer(this)">選項4</button>
+</div>
+<button type="button" class="btn-start" id="againBtn" onclick="initBatch()" style="display:none">🔁 再來一輪</button>
+<div class="quiz-foot">
+<button type="button" class="btn-ghost" onclick="initBatch()">重新抽取 20 題</button>
+</div>
+<div class="keyboard-hint">測驗快捷鍵：4-選項1 | 5-選項2 | 1-選項3 | 2-選項4 | 重播語音</div>
+</div>
 
-                <div style="text-align: center; margin-top: 15px;">
-                    <button class="btn-primary" onclick="startQuiz()">🚀 開始挑戰</button>
-                </div>
+<div class="panel" id="errorLog" style="display:none">
+<div class="qcard-header panel-header">
+<span class="panel-title">📊 錯誤紀錄</span>
+<span class="panel-badge" id="errorCount"></span>
+</div>
+<div class="panel-body">
+<div id="errorList"></div>
+<div class="panel-foot">
+<button type="button" class="btn-ghost" onclick="clearErrorLog()">清除錯誤紀錄</button>
+</div>
+</div>
+</div>
+</div>
 
-                <div class="keyboard-hint">
-                    單字卡快捷鍵：【↑ 向上鍵】上一個 | 【↓ 向下鍵】下一個 | 【空白鍵】重播語音
-                </div>
-            </div>
+<div class="panel" id="leaderboardPanel" style="display:none">
+<div class="qcard-header panel-header">
+<span class="panel-title">🏆 挑戰排行榜</span>
+</div>
+<div class="panel-body">
+<div id="leaderboardList"></div>
+<div class="panel-foot">
+<button type="button" class="btn-ghost" onclick="clearLeaderboard()">清空排行榜歷史紀錄</button>
+</div>
+</div>
+</div>
 
-            <!-- 2. 四選一測驗區域 -->
-            <div id="quizSection" class="section-view">
-                <div class="score-display">
-                    <div class="score-item">
-                        <div class="label">總題數</div>
-                        <div class="value" id="totalScore">0</div>
-                    </div>
-                    <div class="score-item">
-                        <div class="label">正確數</div>
-                        <div class="value" id="correctScore">0</div>
-                    </div>
-                    <div class="score-item">
-                        <div class="label">正確率</div>
-                        <div class="value" id="accuracyRate">0%</div>
-                    </div>
-                </div>
+<div class="bottom-controls">
+<div class="control-group">
+<span>發音</span>
+<div class="seg-toggle">
+<button type="button" id="voiceOnlineBtn" class="seg-toggle-btn" onclick="setVoiceMode('online')">線上</button>
+<button type="button" id="voiceBrowserBtn" class="seg-toggle-btn" onclick="setVoiceMode('browser')">瀏覽器</button>
+</div>
+</div>
+<div class="control-group">
+<span>風格</span>
+<div class="seg-toggle">
+<button type="button" id="themeLightBtn" class="seg-toggle-btn" onclick="setTheme('light')">明亮</button>
+<button type="button" id="themeDarkBtn" class="seg-toggle-btn" onclick="setTheme('dark')">深色</button>
+</div>
+</div>
+</div>
 
-                <div class="question-area">
-                    <div class="question-text" id="questionText">---</div>
-                    <div style="display: flex; justify-content: center; gap: 10px; align-items: center;">
-                        <button class="replay-btn" id="replayBtn" onclick="replayAudio()">🔊 重播 (空白鍵)</button>
-                        <button class="btn-nav" onclick="initBatch()" style="font-size: 12px; padding: 6px 12px;">重新抽取15題</button>
-                    </div>
-                </div>
-
-                <div class="options-grid">
-                    <button class="option-btn" id="option1" onclick="checkAnswer(this)">選項1</button>
-                    <button class="option-btn" id="option2" onclick="checkAnswer(this)">選項2</button>
-                    <button class="option-btn" id="option3" onclick="checkAnswer(this)">選項3</button>
-                    <button class="option-btn" id="option4" onclick="checkAnswer(this)">選項4</button>
-                </div>
-
-                <div class="keyboard-hint">
-                    測驗快捷鍵：4-選項1 | 5-選項2 | 1-選項3 | 2-選項4 | 【空白鍵】重播語音
-                </div>
-
-                <div class="result-display" id="resultDisplay"></div>
-            </div>
-
-            <!-- 錯誤記錄區 -->
-            <div class="error-log" id="errorLog">
-                <h3>📊 錯誤記錄</h3>
-                <table class="error-table">
-                    <thead>
-                        <tr>
-                            <th>項次</th>
-                            <th>中文</th>
-                            <th>英文</th>
-                            <th>錯誤次數</th>
-                        </tr>
-                    </thead>
-                    <tbody id="errorTableBody">
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- 右側排行榜區域 -->
-        <div class="leaderboard-container">
-            <h2>🏆 挑戰排行榜</h2>
-            <table class="leaderboard-table">
-                <thead>
-                    <tr>
-                        <th>日期</th>
-                        <th>答題數</th>
-                        <th>錯題數</th>
-                        <th>正確率</th>
-                    </tr>
-                </thead>
-                <tbody id="leaderboardBody">
-                    <!-- 動態渲染排行榜內容 -->
-                </tbody>
-            </table>
-            <div style="text-align: right; margin-top: 15px;">
-                <button onclick="clearLeaderboard()" style="background: none; border: none; color: #888; font-size: 11px; cursor: pointer; text-decoration: underline;">清空排行榜歷史紀錄</button>
-            </div>
-        </div>
-        <div class="version-tag">EnTest v8 · <span id="audioStatus">發音：—</span></div>
-    </div>
+<div class="version-tag">EnTest v9 · <span id="audioStatus">發音：—</span></div>
+</div>
 
     <script>
         // 全局變數
@@ -651,6 +334,7 @@
         let totalCount = 0;
         let correctCount = 0;
         let batchErrorCount = 0;   // 本輪測驗錯題數記錄
+        let batchCorrectCount = 0; // 本輪答對題數（得分 = 答對 × 100/題數，滿分 100）
         let errorLog = new Map();
         let synth = window.speechSynthesis;
         let availableVoices = [];
@@ -706,13 +390,28 @@
             if (voiceMode === 'online') onlineTTSFailed = false;
             updateVoiceToggle();
         }
+
+        // 風格切換：明亮 / 深色（預設明亮，記住選擇）
+        function setTheme(mode) {
+            const dark = mode === 'dark';
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            try { localStorage.setItem('enTest_theme', dark ? 'dark' : 'light'); } catch (e) {}
+            updateThemeToggle();
+        }
+        function updateThemeToggle() {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const l = document.getElementById('themeLightBtn');
+            const d = document.getElementById('themeDarkBtn');
+            if (l) l.classList.toggle('active', !dark);
+            if (d) d.classList.toggle('active', dark);
+        }
         let pressedKeys = new Set();
         let currentAudio = null;
         let onlineWatchdog = null;
         let onlineTTSFailed = false;
         let hasInteracted = false;
         let voiceMode = 'online';
-        try { voiceMode = localStorage.getItem('enTest_voice') || 'online'; if (voiceMode === 'google') voiceMode = 'online'; } catch (e) { voiceMode = 'online'; }
+        try { voiceMode = localStorage.getItem('enTest_voice') || 'online'; if (voiceMode !== 'browser') voiceMode = 'online'; } catch (e) { voiceMode = 'online'; }
         let isQuizActive = false;    // 目前是否在測驗狀態
         let isAnswering = false;     // 防鎖定標記：防止連續快速點擊跳題
 
@@ -735,6 +434,7 @@
             });
 
             updateVoiceToggle();
+            updateThemeToggle();
             renderLeaderboard();
         });
 
@@ -791,6 +491,7 @@
                     updateScore();
                     updateErrorLog();
                     initBatch();
+                    updateFilePill();
                 } catch (error) {
                     showError('讀取CSV檔案時發生錯誤：' + error.message);
                 }
@@ -810,11 +511,14 @@
 
             const shuffled = [...rawCsvData];
             shuffleArray(shuffled);
-            const batchSize = Math.min(15, shuffled.length);
+            const batchSize = Math.min(20, shuffled.length);
             currentBatch = shuffled.slice(0, batchSize);
 
             cardIndex = 0;
             showCard(cardIndex);
+            const again = document.getElementById('againBtn');
+            if (again) again.style.display = 'none';
+            updateQuizProgress();
         }
 
         // 顯示單字卡
@@ -825,7 +529,7 @@
             const zhText = item[1];
             const enText = item[2];
 
-            document.getElementById('flashcardProgress').textContent = `單字卡預習：${index + 1} / ${currentBatch.length}`;
+            document.getElementById('flashcardProgress').textContent = `單字卡預習：${index + 1}/${currentBatch.length}`;
             document.getElementById('cardEn').textContent = enText;
             document.getElementById('cardZh').textContent = zhText;
 
@@ -851,6 +555,9 @@
             isQuizActive = true;
             isAnswering = false;
             batchErrorCount = 0; // 重置本輪錯題數
+            batchCorrectCount = 0; // 重置本輪得分
+            const again = document.getElementById('againBtn');
+            if (again) again.style.display = 'none';
 
             quizRemaining = [...currentBatch];
             nextQuestion();
@@ -864,10 +571,18 @@
             isAnswering = false; // 允許進行下一題的作答
 
             if (quizRemaining.length === 0) {
-                // 本輪 15 題測驗結束，自動紀錄至排行榜
-                document.getElementById('questionText').textContent = '🎉 本輪15題已測驗完畢！';
+                // 本輪測驗結束，自動紀錄至排行榜
+                document.getElementById('questionText').textContent = '🎉 本輪' + currentBatch.length + '題已測驗完畢！';
+                document.getElementById('questionLabel').textContent = '測驗完成';
                 setOptionsText(['----', '----', '----', '----']);
+                const grid = document.getElementById('optionsGrid');
+                if (grid) grid.classList.add('locked');
                 saveToLeaderboard(currentBatch.length, batchErrorCount);
+                const points = Math.round(batchCorrectCount * 100 / currentBatch.length);
+                document.getElementById('resultDisplay').innerHTML = '<span class="ok">本輪得分：' + points + ' 分（滿分 100）</span>';
+                const again = document.getElementById('againBtn');
+                if (again) again.style.display = 'block';
+                updateQuizProgress();
                 return;
             }
 
@@ -876,6 +591,7 @@
             quizRemaining.splice(randomIndex, 1);
 
             displayQuestion();
+            updateQuizProgress();
         }
 
         // 渲染測驗題目與選項
@@ -888,6 +604,8 @@
 
             document.getElementById('questionText').textContent = isEnQuestion ? enText : zhText;
             document.getElementById('questionText').classList.toggle('zh-question', !isEnQuestion);
+            const qLabel = document.getElementById('questionLabel');
+            if (qLabel) qLabel.textContent = isEnQuestion ? '這個英文是什麼？' : '這個中文是什麼？';
             const correctAnswer = isEnQuestion ? zhText : enText;
 
             const options = new Set([correctAnswer]);
@@ -918,14 +636,21 @@
             const isCorrect = button.dataset.isCorrect === 'true';
             totalCount++;
 
+            const grid = document.getElementById('optionsGrid');
+            if (grid) grid.classList.add('locked');
             if (isCorrect) {
                 correctCount++;
+                batchCorrectCount++;
+                button.classList.add('correct');
+                dimOtherOptions(button);
                 showResult(getCorrectImage());
             } else {
                 batchErrorCount++;
-                showResult('wrong.gif');
+                button.classList.add('wrong');
                 markCorrectAnswer();
+                dimOtherOptions(button);
                 addToErrorLog();
+                showResult('wrong.gif', correctAnswerText());
             }
 
             updateScore();
@@ -934,10 +659,23 @@
 
         // 更新分數
         function updateScore() {
-            document.getElementById('totalScore').textContent = totalCount;
-            document.getElementById('correctScore').textContent = correctCount;
-            const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
-            document.getElementById('accuracyRate').textContent = accuracy + '%';
+            updateQuizProgress();
+        }
+
+        // 進度膠囊與進度條：第幾題 / 總題數、得分（答對 × 100/題數，滿分 100）
+        function updateQuizProgress() {
+            const chip = document.getElementById('progressChip');
+            const score = document.getElementById('scoreChip');
+            const fill = document.getElementById('progressFill');
+            const total = currentBatch.length || 20;
+            const points = Math.round(batchCorrectCount * 100 / total);
+            if (score) score.textContent = '得分 ' + points;
+            if (!chip || !fill) return;
+            if (!isQuizActive) { chip.textContent = '第1題 / ' + total + '題'; fill.style.width = '0%'; return; }
+            if (quizRemaining.length === 0) { chip.textContent = '第' + total + '題 / ' + total + '題'; fill.style.width = '100%'; return; }
+            const answered = total - quizRemaining.length - 1;
+            chip.textContent = '第' + (answered + 1) + '題 / ' + total + '題';
+            fill.style.width = Math.round(answered / total * 100) + '%';
         }
 
         // 排行榜機制：儲存至 localStorage
@@ -963,22 +701,20 @@
 
         // 排行榜機制：渲染列表
         function renderLeaderboard() {
-            const tbody = document.getElementById('leaderboardBody');
+            const list = document.getElementById('leaderboardList');
+            if (!list) return;
             const leaderboard = getStoredLeaderboard();
-            
             if (leaderboard.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="color:#aaa;">尚無挑戰紀錄</td></tr>';
+                list.innerHTML = '<div class="empty-state">尚無挑戰紀錄</div>';
                 return;
             }
-
-            tbody.innerHTML = leaderboard.map(item => `
-                <tr>
-                    <td>${item.date}</td>
-                    <td>${item.total}</td>
-                    <td style="color:${item.error > 0 ? '#ff4757' : '#2ed573'}; font-weight:bold;">${item.error}</td>
-                    <td>${item.rate}</td>
-                </tr>
-            `).join('');
+            list.innerHTML = leaderboard.map(function(item) {
+                return '<div class="board-row">'
+                    + '<span class="board-date">' + item.date + '</span>'
+                    + '<span>答 ' + item.total + ' 題</span>'
+                    + '<span style="color:' + (item.error > 0 ? '#d64545' : '#1f9d55') + '; font-weight:800;">錯 ' + item.error + ' 題</span>'
+                    + '<span class="board-rate">' + item.rate + '</span></div>';
+            }).join('');
         }
 
         function clearLeaderboard() {
@@ -1176,7 +912,25 @@
 
         function clearOptionStyles() {
             for (let i = 1; i <= 4; i++) {
-                document.getElementById(`option${i}`).classList.remove('correct-answer');
+                const b = document.getElementById(`option${i}`);
+                b.classList.remove('correct-answer', 'correct', 'wrong', 'dim');
+            }
+            const grid = document.getElementById('optionsGrid');
+            if (grid) grid.classList.remove('locked');
+        }
+
+        function correctAnswerText() {
+            for (let i = 1; i <= 4; i++) {
+                const b = document.getElementById(`option${i}`);
+                if (b && b.dataset.isCorrect === 'true') return b.textContent;
+            }
+            return '';
+        }
+
+        function dimOtherOptions(chosen) {
+            for (let i = 1; i <= 4; i++) {
+                const b = document.getElementById(`option${i}`);
+                if (b && b !== chosen && b.dataset.isCorrect !== 'true') b.classList.add('dim');
             }
         }
 
@@ -1197,14 +951,14 @@
             return 'correct.gif';
         }
 
-        function showResult(imageName) {
+        function showResult(imageName, correctText) {
             const resultDiv = document.getElementById('resultDisplay');
             if (imageName === 'correct.gif') {
-                resultDiv.innerHTML = '<div style="font-size: 40px; color: #4ecdc4;">✓</div>';
+                resultDiv.innerHTML = '<span class="ok">✓ 答對了！太棒了</span>';
             } else if (imageName === 'wrong.gif') {
-                resultDiv.innerHTML = '<div style="font-size: 40px; color: #ff4757;">✗</div>';
+                resultDiv.innerHTML = '<span class="bad">✗ 答錯了，正確答案是 ' + (correctText || '') + '</span>';
             } else {
-                resultDiv.innerHTML = '<div style="font-size: 40px;">🎉</div>';
+                resultDiv.innerHTML = '<span class="party">🎉</span> <span class="ok">答對了！太棒了</span>';
             }
         }
 
@@ -1228,35 +982,71 @@
         }
 
         function updateErrorLog() {
-            const tbody = document.getElementById('errorTableBody');
-            tbody.innerHTML = '';
-
-            let index = 1;
-            for (const [key, count] of errorLog.entries()) {
-                const [zh, en] = key.split('-');
-                const row = tbody.insertRow();
-                row.innerHTML = `
-                    <td>${index}</td>
-                    <td>${zh}</td>
-                    <td>${en}</td>
-                    <td>${count}</td>
-                `;
-                row.onclick = () => speak(en);
-                index++;
+            const list = document.getElementById('errorList');
+            const badge = document.getElementById('errorCount');
+            const entries = Array.from(errorLog.entries()).sort((a, b) => b[1] - a[1]);
+            if (badge) badge.textContent = entries.length ? '共 ' + entries.length + ' 個' : '';
+            if (!list) return;
+            if (!entries.length) {
+                list.innerHTML = '<div class="empty-state">目前沒有錯誤紀錄，太棒了！</div>';
+                return;
             }
+            list.innerHTML = entries.map(function(pair) {
+                const key = pair[0], count = pair[1];
+                const sep = key.indexOf('-');
+                const zh = key.slice(0, sep), en = key.slice(sep + 1);
+                return '<div class="error-row" onclick="speak(\'' + en.replace(/'/g, "\\'") + '\')">'
+                    + '<span class="error-zh">' + zh + '</span>'
+                    + '<span class="error-en">' + en + '</span>'
+                    + '<span class="error-count-pill">錯 ×' + count + '</span>'
+                    + '<span class="error-speaker">🔊</span></div>';
+            }).join('');
         }
 
         function toggleErrorLog() {
-            const errorLogDiv = document.getElementById('errorLog');
-            const appContainer = document.getElementById('appContainer');
+            const show = document.getElementById('showErrorLog').checked;
+            document.getElementById('errorLog').style.display = show ? 'block' : 'none';
+        }
 
-            if (document.getElementById('showErrorLog').checked) {
-                errorLogDiv.classList.add('show');
-                appContainer.classList.add('expanded');
-            } else {
-                errorLogDiv.classList.remove('show');
-                appContainer.classList.remove('expanded');
-            }
+        // 彩色膠囊：亮 = 選取中，暗 = 未選取
+        function syncPill(id, on) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('on', !!on);
+            el.classList.toggle('off', !on);
+        }
+        function toggleEnQuestion() {
+            const cb = document.getElementById('enQuestion');
+            cb.checked = !cb.checked;
+            syncPill('pillEn', cb.checked);
+            onModeChange();
+        }
+        function toggleAutoRun() {
+            const cb = document.getElementById('autoRun');
+            cb.checked = !cb.checked;
+            syncPill('pillAuto', cb.checked);
+        }
+        function toggleErrorPill() {
+            const cb = document.getElementById('showErrorLog');
+            cb.checked = !cb.checked;
+            syncPill('pillError', cb.checked);
+            toggleErrorLog();
+        }
+        function toggleBoardPill() {
+            const panel = document.getElementById('leaderboardPanel');
+            const show = panel.style.display === 'none';
+            panel.style.display = show ? 'block' : 'none';
+            syncPill('pillBoard', show);
+        }
+        function updateFilePill() {
+            // 題庫載入後，選擇檔案膠囊變暗
+            syncPill('pillFile', false);
+        }
+        function clearErrorLog() {
+            if (!errorLog.size) return;
+            if (!confirm('確定要清空錯誤紀錄嗎？')) return;
+            errorLog.clear();
+            updateErrorLog();
         }
 
         function showError(message) {
@@ -1298,7 +1088,7 @@
             }
             if (!data.length) return;
             rawCsvData = data; totalCount = 0; correctCount = 0;
-            errorLog.clear(); updateScore(); updateErrorLog(); initBatch();
+            errorLog.clear(); updateScore(); updateErrorLog(); initBatch(); updateFilePill();
         }).catch(function(){});
     });
     </script>
